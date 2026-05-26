@@ -1,0 +1,732 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Workforce HRMS API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: workers
+    description: Worker management
+  - name: sites
+    description: Site management
+  - name: attendance
+    description: Attendance clock-in/out
+  - name: overtime
+    description: Overtime and settlement
+  - name: dashboard
+    description: Dashboard stats
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # Workers
+  /workers:
+    get:
+      operationId: listWorkers
+      tags: [workers]
+      summary: List all workers
+      parameters:
+        - in: query
+          name: activeOnly
+          schema:
+            type: boolean
+        - in: query
+          name: designation
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of workers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Worker"
+    post:
+      operationId: createWorker
+      tags: [workers]
+      summary: Create a new worker
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkerInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Worker"
+
+  /workers/{id}:
+    get:
+      operationId: getWorker
+      tags: [workers]
+      summary: Get worker by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Worker
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Worker"
+        "404":
+          description: Not found
+    put:
+      operationId: updateWorker
+      tags: [workers]
+      summary: Update worker
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkerUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Worker"
+    delete:
+      operationId: deleteWorker
+      tags: [workers]
+      summary: Deactivate worker
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deactivated
+
+  /workers/{id}/toggle-status:
+    patch:
+      operationId: toggleWorkerStatus
+      tags: [workers]
+      summary: Toggle worker active status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Worker"
+
+  # Sites
+  /sites:
+    get:
+      operationId: listSites
+      tags: [sites]
+      summary: List all sites
+      parameters:
+        - in: query
+          name: activeOnly
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of sites
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Site"
+    post:
+      operationId: createSite
+      tags: [sites]
+      summary: Create a new site
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SiteInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Site"
+
+  /sites/{id}:
+    get:
+      operationId: getSite
+      tags: [sites]
+      summary: Get site by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Site
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Site"
+    put:
+      operationId: updateSite
+      tags: [sites]
+      summary: Update site
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SiteUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Site"
+    delete:
+      operationId: deleteSite
+      tags: [sites]
+      summary: Deactivate site
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deactivated
+
+  /sites/{id}/toggle-status:
+    patch:
+      operationId: toggleSiteStatus
+      tags: [sites]
+      summary: Toggle site active status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Site"
+
+  # Attendance
+  /attendance/clock-in:
+    post:
+      operationId: clockIn
+      tags: [attendance]
+      summary: Clock a worker in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClockInInput"
+      responses:
+        "200":
+          description: Attendance log created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceLog"
+
+  /attendance/clock-out:
+    post:
+      operationId: clockOut
+      tags: [attendance]
+      summary: Clock a worker out
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClockOutInput"
+      responses:
+        "200":
+          description: Attendance log updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendanceLog"
+
+  /attendance/active:
+    get:
+      operationId: getActiveAttendances
+      tags: [attendance]
+      summary: List currently clocked-in workers
+      responses:
+        "200":
+          description: Active attendance records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AttendanceLog"
+
+  /attendance/log:
+    get:
+      operationId: getAttendanceLogs
+      tags: [attendance]
+      summary: Paginated attendance history
+      parameters:
+        - in: query
+          name: workerId
+          schema:
+            type: ["integer", "null"]
+        - in: query
+          name: siteId
+          schema:
+            type: ["integer", "null"]
+        - in: query
+          name: from
+          schema:
+            type: ["string", "null"]
+        - in: query
+          name: to
+          schema:
+            type: ["string", "null"]
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 0
+        - in: query
+          name: size
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Paginated attendance logs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttendancePagedResponse"
+
+  # Overtime
+  /overtime/summary/{workerId}/{month}:
+    get:
+      operationId: getOvertimeSummary
+      tags: [overtime]
+      summary: Get overtime summary for a worker
+      parameters:
+        - in: path
+          name: workerId
+          required: true
+          schema:
+            type: integer
+        - in: path
+          name: month
+          required: true
+          schema:
+            type: string
+            description: "Month in YYYY-MM format"
+      responses:
+        "200":
+          description: Overtime summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OvertimeSummary"
+
+  /overtime/list:
+    get:
+      operationId: listOvertimeEntries
+      tags: [overtime]
+      summary: List overtime entries with optional filters
+      parameters:
+        - in: query
+          name: workerId
+          schema:
+            type: ["integer", "null"]
+        - in: query
+          name: status
+          schema:
+            type: ["string", "null"]
+            enum: [PENDING, SETTLED, null]
+        - in: query
+          name: month
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: List of overtime entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OvertimeEntry"
+
+  /overtime/settle/{workerId}/{month}:
+    post:
+      operationId: settleOvertime
+      tags: [overtime]
+      summary: Settle overtime for a worker for a month
+      parameters:
+        - in: path
+          name: workerId
+          required: true
+          schema:
+            type: integer
+        - in: path
+          name: month
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Settlement result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettlementResult"
+
+  # Dashboard
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Dashboard overview statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /dashboard/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Recent attendance activity feed
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 10
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AttendanceLog"
+
+  /dashboard/designation-breakdown:
+    get:
+      operationId: getDesignationBreakdown
+      tags: [dashboard]
+      summary: Worker count by designation
+      responses:
+        "200":
+          description: Designation breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DesignationCount"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    Worker:
+      type: object
+      required: [id, name, phone, designation, dailyWageRate, activeStatus, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        phone:
+          type: string
+        designation:
+          type: string
+          enum: [MASON, ELECTRICIAN, PLUMBER, SUPERVISOR, HELPER]
+        dailyWageRate:
+          type: number
+        activeStatus:
+          type: boolean
+        createdAt:
+          type: string
+
+    WorkerInput:
+      type: object
+      required: [name, phone, designation, dailyWageRate]
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        designation:
+          type: string
+          enum: [MASON, ELECTRICIAN, PLUMBER, SUPERVISOR, HELPER]
+        dailyWageRate:
+          type: number
+
+    WorkerUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        designation:
+          type: string
+          enum: [MASON, ELECTRICIAN, PLUMBER, SUPERVISOR, HELPER]
+        dailyWageRate:
+          type: number
+        activeStatus:
+          type: boolean
+
+    Site:
+      type: object
+      required: [id, siteName, location, activeStatus]
+      properties:
+        id:
+          type: integer
+        siteName:
+          type: string
+        location:
+          type: string
+        activeStatus:
+          type: boolean
+
+    SiteInput:
+      type: object
+      required: [siteName, location]
+      properties:
+        siteName:
+          type: string
+        location:
+          type: string
+
+    SiteUpdate:
+      type: object
+      properties:
+        siteName:
+          type: string
+        location:
+          type: string
+        activeStatus:
+          type: boolean
+
+    AttendanceLog:
+      type: object
+      required: [id, workerId, workerName, siteId, siteName, clockInTime, activeAttendance]
+      properties:
+        id:
+          type: integer
+        workerId:
+          type: integer
+        workerName:
+          type: string
+        siteId:
+          type: integer
+        siteName:
+          type: string
+        clockInTime:
+          type: string
+        clockOutTime:
+          type: ["string", "null"]
+        totalHoursWorked:
+          type: ["number", "null"]
+        overtimeHours:
+          type: ["number", "null"]
+        flaggedForReview:
+          type: boolean
+        activeAttendance:
+          type: boolean
+
+    ClockInInput:
+      type: object
+      required: [workerId, siteId]
+      properties:
+        workerId:
+          type: integer
+        siteId:
+          type: integer
+
+    ClockOutInput:
+      type: object
+      required: [workerId]
+      properties:
+        workerId:
+          type: integer
+
+    AttendancePagedResponse:
+      type: object
+      required: [content, totalElements, totalPages, page, size]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttendanceLog"
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+        page:
+          type: integer
+        size:
+          type: integer
+
+    OvertimeSummary:
+      type: object
+      required: [workerId, workerName, month, totalOvertimeHours, totalOvertimeAmount, remainingCapHours, pendingEntries, settledEntries]
+      properties:
+        workerId:
+          type: integer
+        workerName:
+          type: string
+        month:
+          type: string
+        totalOvertimeHours:
+          type: number
+        totalOvertimeAmount:
+          type: number
+        remainingCapHours:
+          type: number
+        pendingEntries:
+          type: integer
+        settledEntries:
+          type: integer
+
+    OvertimeEntry:
+      type: object
+      required: [id, workerId, workerName, overtimeDate, overtimeHours, overtimeRateApplied, amount, settlementStatus]
+      properties:
+        id:
+          type: integer
+        workerId:
+          type: integer
+        workerName:
+          type: string
+        attendanceLogId:
+          type: integer
+        overtimeDate:
+          type: string
+        overtimeHours:
+          type: number
+        overtimeRateApplied:
+          type: number
+        amount:
+          type: number
+        settlementStatus:
+          type: string
+          enum: [PENDING, SETTLED]
+
+    SettlementResult:
+      type: object
+      required: [workerId, workerName, month, settledEntries, totalAmountSettled, status]
+      properties:
+        workerId:
+          type: integer
+        workerName:
+          type: string
+        month:
+          type: string
+        settledEntries:
+          type: integer
+        totalAmountSettled:
+          type: number
+        status:
+          type: string
+
+    DashboardStats:
+      type: object
+      required: [totalWorkers, activeWorkers, totalSites, activeSites, currentlyClockedIn, pendingOvertimeAmount, todayAttendanceCount, flaggedCount]
+      properties:
+        totalWorkers:
+          type: integer
+        activeWorkers:
+          type: integer
+        totalSites:
+          type: integer
+        activeSites:
+          type: integer
+        currentlyClockedIn:
+          type: integer
+        pendingOvertimeAmount:
+          type: number
+        todayAttendanceCount:
+          type: integer
+        flaggedCount:
+          type: integer
+
+    DesignationCount:
+      type: object
+      required: [designation, count]
+      properties:
+        designation:
+          type: string
+        count:
+          type: integer
